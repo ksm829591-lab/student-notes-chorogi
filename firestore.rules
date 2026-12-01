@@ -1,0 +1,109 @@
+rules_version = '2';
+
+// =============================================================
+// 초록이노트 Firestore 보안 규칙
+// -------------------------------------------------------------
+// - 학생: 본인 관찰일지만 읽고 작성할 수 있음 (계정이 활성 상태일 때만)
+// - 교사: 본인이 만든 학급·학생·관찰일지만 읽고 관리할 수 있음
+// - 학생 계정 생성, 활성화/비활성화, 연결 코드는 Cloud Functions(서버)만 처리
+// - 사용자 역할(role)은 서버가 부여한 Firebase Auth 커스텀 클레임으로 판단
+// =============================================================
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function role() { return signedIn() ? request.auth.token.get('role', '') : ''; }
+    function isTeacher() { return role() in ['teacher', 'admin']; }
+    function isStudent() { return role() == 'student'; }
+    function myStudent() {
+      return get(/databases/$(database)/documents/students/$(request.auth.token.studentId)).data;
+    }
+    function studentActive() {
+      return isStudent() && myStudent().isActive == true && myStudent().authUid == request.auth.uid;
+    }
+    function isString(v, max) { return v is string && v.size() <= max; }
+
+    // ---------- 교사 프로필 (서버만 작성) ----------
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // ---------- 학급 ----------
+    match /classes/{classId} {
+      allow read: if isTeacher() && resource.data.teacherId == request.auth.uid;
+      allow create: if isTeacher()
+        && request.resource.data.keys().hasOnly(['classId', 'className', 'teacherId', 'createdAt'])
+        && request.resource.data.classId == classId
+        && request.resource.data.teacherId == request.auth.uid
+        && isString(request.resource.data.className, 40) && request.resource.data.className.size() > 0;
+      allow update: if isTeacher() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['className', 'updatedAt'])
+        && isString(request.resource.data.className, 40) && request.resource.data.className.size() > 0;
+      allow delete: if false;
+    }
+
+    // ---------- 학생 ----------
+    match /students/{studentId} {
+      // 교사: 담당 학생 / 학생: 본인 문서 (계정 상태 확인용)
+      allow read: if (isTeacher() && resource.data.teacherId == request.auth.uid)
+                  || (isStudent() && request.auth.token.studentId == studentId);
+      // 교사는 이름과 아이콘만 직접 수정 가능 (활성화 등은 서버 함수로)
+      allow update: if isTeacher() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'profileImage', 'updatedAt'])
+        && isString(request.resource.data.name, 30) && request.resource.data.name.size() > 0
+        && isString(request.resource.data.profileImage, 8);
+      allow create, delete: if false;
+    }
+
+    // ---------- 관찰일지 ----------
+    match /observations/{obsId} {
+      function validObservation(d) {
+        return d.keys().hasOnly([
+            'observationId', 'studentId', 'studentUid', 'classId', 'teacherId',
+            'organismName', 'observationText', 'photos', 'emotions', 'voiceText',
+            'voiceRecordingPath', 'voiceRecordingLink', 'createdAt', 'updatedAt', 'updatedBy'])
+          && isString(d.organismName, 60)
+          && isString(d.observationText, 5000)
+          && isString(d.voiceText, 5000)
+          && d.emotions is list && d.emotions.size() <= 8
+          && d.photos is list && d.photos.size() <= 5
+          && isString(d.voiceRecordingPath, 300)
+          && isString(d.voiceRecordingLink, 500);
+      }
+
+      // 학생: 본인 기록만. (존재하지 않는 문서 조회는 중복 저장 확인용으로 허용)
+      allow get: if studentActive() && (resource == null || resource.data.studentUid == request.auth.uid);
+      allow list: if studentActive() && resource.data.studentUid == request.auth.uid;
+      // 교사: 담당 학급 기록
+      allow read: if isTeacher() && resource.data.teacherId == request.auth.uid;
+
+      // 학생 작성: 본인 정보(토큰)와 일치해야만 저장 가능
+      allow create: if studentActive()
+        && request.resource.data.observationId == obsId
+        && request.resource.data.studentUid == request.auth.uid
+        && request.resource.data.studentId == request.auth.token.studentId
+        && request.resource.data.classId == request.auth.token.classId
+        && request.resource.data.teacherId == request.auth.token.teacherId
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.createdAt <= request.time + duration.value(10, 'm')
+        && request.resource.data.updatedAt == request.time
+        && !('updatedBy' in request.resource.data)
+        && validObservation(request.resource.data);
+
+      // 교사 수정: 내용 항목만
+      allow update: if isTeacher() && resource.data.teacherId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['organismName', 'observationText', 'voiceText', 'emotions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && validObservation(request.resource.data);
+
+      allow delete: if isTeacher() && resource.data.teacherId == request.auth.uid;
+    }
+
+    // ---------- 서버 전용 ----------
+    match /setupCodes/{id} { allow read, write: if false; }
+    match /config/{id} { allow read, write: if false; }
+  }
+}

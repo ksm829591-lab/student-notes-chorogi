@@ -1,0 +1,127 @@
+/* =========================================================
+   초록이노트 공통 스타일
+   - 색상/글꼴 변수, 기본 초기화, 토스트, 모달, 공통 버튼
+   ========================================================= */
+:root {
+  /* 교사용 팔레트 (PRD 7-1) */
+  --deep-green: #2F5D46;
+  --deep-green-2: #244A37;
+  --sage: #9CB59A;
+  --sage-light: #E6EEE3;
+  --ivory: #FAF7F0;
+  --muted-yellow: #D8B952;
+  --charcoal: #2B2F2C;
+  --gray-600: #5E655F;
+  --gray-400: #9AA19B;
+  --line: #E4E0D5;
+  --danger: #B5443A;
+
+  /* 아동용 팔레트 */
+  --leaf: #4CB944;
+  --leaf-dark: #3A9634;
+  --sun: #FFD447;
+  --sun-dark: #E7B91E;
+  --sky: #5CB8F5;
+  --sky-dark: #3B97D6;
+  --coral: #FF7B6B;
+  --purple: #9C7BF2;
+  --purple-dark: #7C5AD6;
+  --kid-bg: #EAF8E3;
+  --kid-ink: #2F3B2C;
+
+  --font-teacher: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-kid: 'Jua', 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-teacher);
+  color: var(--charcoal);
+  background: var(--ivory);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+body[data-theme="kid"] { font-family: var(--font-kid); background: var(--kid-bg); color: var(--kid-ink); }
+img { max-width: 100%; display: block; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+
+/* ---------- 시작 화면 ---------- */
+.boot { min-height: 100vh; display: grid; place-content: center; text-align: center; gap: 8px; color: var(--leaf-dark); font-family: var(--font-kid); font-size: 1.2rem; }
+.boot-leaf { font-size: 4rem; animation: bounce 1.2s ease-in-out infinite; }
+.fatal { max-width: 520px; margin: 15vh auto; padding: 32px; text-align: center; background: #fff; border-radius: 16px; font-family: var(--font-teacher); }
+.demo-banner {
+  position: sticky; top: 0; z-index: 50; padding: 6px 12px; text-align: center;
+  font: 600 .8rem/1.3 var(--font-teacher); color: #5b4a12; background: #FFF1B8; border-bottom: 1px solid #EED77A;
+}
+
+/* ---------- 토스트 ---------- */
+#toast-root { position: fixed; left: 50%; bottom: calc(24px + var(--safe-bottom)); transform: translateX(-50%); z-index: 1000; display: grid; gap: 8px; width: min(92vw, 420px); pointer-events: none; }
+.toast {
+  padding: 12px 16px; border-radius: 12px; background: var(--charcoal); color: #fff; font-size: .95rem;
+  box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: 0; transform: translateY(10px); transition: .25s; text-align: center;
+}
+.toast.show { opacity: 1; transform: none; }
+.toast-success { background: var(--deep-green); }
+.toast-error { background: var(--danger); }
+body[data-theme="kid"] .toast { font-family: var(--font-kid); font-size: 1.15rem; border-radius: 20px; }
+body[data-theme="kid"] .toast-success { background: var(--leaf-dark); }
+
+/* ---------- 모달 ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 16px;
+  background: rgba(30, 36, 32, .45); opacity: 0; transition: opacity .2s;
+}
+.modal-backdrop.show { opacity: 1; }
+.modal {
+  width: min(100%, 480px); max-height: calc(100dvh - 32px); overflow: auto;
+  background: #fff; border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  transform: translateY(12px) scale(.98); transition: transform .2s;
+}
+.modal-backdrop.show .modal { transform: none; }
+.modal-backdrop.wide .modal { width: min(100%, 880px); }
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 0; }
+.modal-head h2 { margin: 0; font-size: 1.1rem; }
+.modal-x { border: 0; background: none; font-size: 1.1rem; padding: 6px; border-radius: 8px; color: var(--gray-600); }
+.modal-x:hover { background: var(--sage-light); }
+.modal-body { padding: 16px 20px; }
+.modal-text { margin: 0 0 8px; line-height: 1.6; }
+.modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 0 20px 20px; }
+
+/* ---------- 공통 버튼 (교사용 기본) ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 40px; padding: 8px 16px; border-radius: 10px; border: 1px solid transparent;
+  background: var(--sage-light); color: var(--charcoal); font-weight: 600; font-size: .95rem;
+  text-decoration: none; white-space: nowrap; transition: background .15s, border-color .15s, transform .05s;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn-primary { background: var(--deep-green); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--deep-green-2); }
+.btn-outline { background: #fff; border-color: var(--line); }
+.btn-outline:hover:not(:disabled) { border-color: var(--sage); background: #FBFCFA; }
+.btn-ghost { background: transparent; }
+.btn-ghost:hover:not(:disabled) { background: var(--sage-light); }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger-ghost { background: transparent; color: var(--danger); margin-right: auto; }
+.btn-danger-ghost:hover { background: #FBEDEB; }
+.btn-sm { min-height: 32px; padding: 4px 10px; font-size: .85rem; border-radius: 8px; }
+.btn-block { width: 100%; }
+.link-btn { border: 0; background: none; color: var(--deep-green); text-decoration: underline; padding: 4px; font-size: .9rem; }
+.link-btn.small { font-size: .8rem; }
+
+.spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid var(--sage); border-top-color: var(--deep-green); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes pop { 0% { transform: scale(.3); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
