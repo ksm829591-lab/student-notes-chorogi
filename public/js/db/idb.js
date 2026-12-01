@@ -5,11 +5,10 @@
  *  - drafts   : 작성 중인 관찰일지 (앱을 껐다 켜도 이어서 작성)
  *  - outbox   : 저장 버튼을 눌렀지만 아직 서버에 올라가지 않은 관찰일지
  *               (인터넷이 끊겼을 때 임시 보관 → 연결되면 자동 전송)
- *  - demo     : 데모 모드 전용 데이터(사진/음성 파일)
  */
 const DB_NAME = 'chorogi-note';
 const DB_VERSION = 1;
-const STORES = ['drafts', 'outbox', 'demo'];
+const STORES = ['drafts', 'outbox'];
 
 let dbPromise = null;
 

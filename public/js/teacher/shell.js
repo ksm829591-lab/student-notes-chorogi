@@ -2,7 +2,6 @@
  * 교사용 화면 공통 틀(왼쪽 메뉴 + 본문) 과 데이터 캐시
  */
 import { api } from '../api/index.js';
-import { DEMO_MODE } from '../config.js';
 import { $, esc, setTheme, confirmModal } from '../ui.js';
 import { icon } from '../lib/art.js';
 
@@ -19,7 +18,6 @@ export function teacherShell(root, session, active) {
   const navLinks = NAV.map(([k, ic, label]) =>
     `<a href="#/teacher/${k}" class="${active === k ? 'on' : ''}" ${active === k ? 'aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`).join('');
   root.innerHTML = `
-    ${DEMO_MODE ? '<div class="demo-banner">데모 모드 · 데이터는 이 브라우저에만 저장됩니다</div>' : ''}
     <div class="t-layout">
       <aside class="t-side">
         <div class="t-brand"><span class="brand-mark">${icon('leaf', 20)}</span>

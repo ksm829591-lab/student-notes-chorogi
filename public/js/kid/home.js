@@ -6,12 +6,10 @@ import { setTheme, $ } from '../ui.js';
 import { mascot, hills } from '../lib/art.js';
 import { kidTopBar, bindTeacherGate, pendingBadgeHtml } from './common.js';
 import { onOutboxChange } from '../outbox.js';
-import { DEMO_MODE } from '../config.js';
 
 export async function renderKidHome(root, { student }) {
   setTheme('kid');
   root.innerHTML = `
-    ${DEMO_MODE ? '<div class="demo-banner">데모 모드</div>' : ''}
     <div class="kid-screen kid-home">
       ${kidTopBar({ student, settings: true })}
       <div class="kid-home-hero">
