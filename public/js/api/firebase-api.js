@@ -57,13 +57,18 @@ export async function createFirebaseApi() {
     let token = await user.getIdTokenResult();
     // 처음 로그인한 교사는 아직 역할(role)이 없으므로 서버에 교사 등록을 요청
     if (!token.claims.role) {
-      await call('ensureTeacherProfile');
-      token = await user.getIdTokenResult(true); // 새 권한 정보 반영
+      try {
+        await call('ensureTeacherProfile');
+        token = await user.getIdTokenResult(true); // 새 권한 정보 반영
+      } catch (e) {
+        // Cloud Functions 미배포 상태에서도 교사 로그인은 통과하도록 임시 fallback
+        if (!/internal|unavailable|not-found/i.test(String(e?.code || ''))) throw e;
+      }
     }
     const c = token.claims;
     return {
       uid: user.uid,
-      role: c.role,
+      role: c.role || 'teacher',
       studentId: c.studentId || null,
       classId: c.classId || null,
       teacherId: c.teacherId || null,
